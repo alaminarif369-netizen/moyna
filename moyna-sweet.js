@@ -426,19 +426,35 @@
   document.querySelectorAll('#letter-notepad, #msg-typewriter-area, .txt-editor-box').forEach(el =>
     [...el.childNodes].forEach(n => { if (n.nodeType === 3 && !n.textContent.trim()) n.remove(); }));
 
-  // ২) সব ফোনে একই মাপ: ৪৩০ চওড়া পেজ, ফোন নিজে মানিয়ে নেবে
-  const vp = q('meta[name="viewport"]');
-  if (Math.min(screen.width, screen.height) < 600) vp.setAttribute('content', 'width=430, viewport-fit=cover');
-  // ফোনে "Desktop site" চালু থাকলেও যেন ছোট না দেখায়
+  // ২) ডেস্কটপের মতো কার্ড, ছোট হয়ে স্ক্রিনের মাঝখানে
   const size = document.createElement('style');
+  size.textContent = `
+  #desktop-space{min-height:100vh;min-height:100dvh;padding:56px 0 12px}
+  .retro-window.active{width:480px;max-width:none;flex-shrink:0}
+  .retro-window .win-body{max-height:none;overflow:visible;padding:22px}
+  .retro-notepad{max-height:360px}
+  /* টাইপের দাগ এখন শেষ অক্ষরের গায়ে লেগে থাকবে */
+  #letter-cursor,#msg-cursor{width:0;height:0;margin:0;animation:none;overflow:hidden}
+  #letter-typewriter-text:has(+ #letter-cursor:not([style*="none"]))::after,
+  #msg-typed-content:has(+ #msg-cursor:not([style*="none"]))::after{content:'';display:inline-block;width:2px;height:1.1em;margin-left:2px;vertical-align:-.18em;background:#e11d5a;animation:cursorBlink .8s infinite}`;
   document.head.appendChild(size);
+
   function fit() {
-    const k = matchMedia('(pointer: coarse)').matches && innerWidth > 600 ? Math.min(innerWidth / 500, 2.2) : 1;
-    size.textContent = k === 1 ? '' : `
-    #desktop-space,.os-menubar,#ask>*,.modal-win{zoom:${k}}
-    #desktop-space{min-height:calc(100vh / ${k})}
-    .win-body{max-height:calc(88vh / ${k} - 56px)}`;
+    const win = q('.retro-window.active');
+    if (!win) return;
+    const old = win.style.zoom;
+    win.style.zoom = 1;
+    const byWidth = innerWidth * .9 / 480;
+    const byHeight = (innerHeight - 76) / win.offsetHeight;
+    // খুব ছোট হলে পড়া যাবে না, তাই একটা সীমা রাখা
+    const k = Math.min(byWidth, Math.max(byHeight, byWidth * .72), 1.6);
+    const next = (Math.floor(k * 50) / 50).toString();
+    win.style.zoom = next;
+    if (old !== next) document.querySelectorAll('.modal-win').forEach(m => m.style.zoom = Math.min(1, byWidth * 1.15));
   }
   fit();
+  setInterval(fit, 250);
   addEventListener('resize', fit);
+  const move = window.switchWindow;
+  window.switchWindow = n => { move(n); fit(); };
 })();
