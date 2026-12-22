@@ -294,17 +294,7 @@
   }
   btn.onclick = () => {
     if (r < 5) { r++; paint(); soundClick(); return; }
-    const ask = document.createElement('div');
-    ask.id = 'ask';
-    ask.innerHTML = '<div>ময়না, সামনের বছরগুলোতেও<br>আমার সাথে থাকবে? 🥹</div><button class="btn-pink glow">হ্যাঁ ❤️</button><button class="btn-pink secondary">অবশ্যই হ্যাঁ 🥰</button>';
-    ask.querySelectorAll('button').forEach(b => b.onclick = () => {
-      ask.innerHTML = '<div style="font-size:4rem">💞</div><div>আমি জানতাম!<br>অনেক ভালোবাসি, ময়না।<br>— তোমার আল-আমিন</div><button class="btn-pink">বন্ধ করো</button>';
-      const sky = $('balloon-sky-layer');
-      sky.style.zIndex = 2700;
-      ask.querySelector('button').onclick = () => { ask.remove(); sky.style.zIndex = ''; };
-      soundWish(); burstConfetti(); spawnRomanticBalloons();
-    });
-    document.body.appendChild(ask);
+    finale();
   };
   const reset = () => { r = 0; paint(); box.style.display = 'none'; };
   reset();
@@ -369,4 +359,86 @@
     wishNow();
     if (wishMade) setTimeout(() => $('wish-revealed-msg').scrollIntoView({ behavior: 'smooth', block: 'center' }), 500);
   };
+
+  // শেষ পেজ: আতশবাজি আর এক এক করে ফুটে ওঠা লেখা
+  const show5 = document.createElement('style');
+  show5.textContent = `
+  #ask{background:radial-gradient(circle at 50% 40%,#6b1036,#22030f 75%);gap:22px}
+  #ask .line{display:block;line-height:1.9}
+  #ask .word{display:inline-block;margin:0 .14em;opacity:0;animation:word .8s cubic-bezier(.2,1.4,.4,1) forwards;text-shadow:0 0 14px rgba(255,125,167,.9)}
+  #ask .big{font-size:1.8rem;font-weight:700;color:#ffd9a0}
+  #ask button{opacity:0;animation:word .8s forwards}
+  @keyframes word{from{opacity:0;transform:translateY(18px) scale(.6);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}`;
+  document.head.appendChild(show5);
+
+  function firework(x, y) {
+    const c = ['#ffd166', '#ff5c8a', '#c084fc', '#7dd3fc', '#fff'][Math.floor(rnd(0, 5))];
+    for (let i = 0; i < 40; i++) {
+      const ang = i / 40 * Math.PI * 2, d = (i % 2 ? 1 : .6) * rnd(80, 130);
+      const dx = x + Math.cos(ang) * d, dy = y + Math.sin(ang) * d;
+      dot(`width:5px;height:5px;border-radius:50%;background:${c};box-shadow:0 0 8px 3px ${c}`, [
+        { transform: `translate(${x}px,${y}px) scale(1.6)`, opacity: 1 },
+        { transform: `translate(${dx}px,${dy}px) scale(1)`, opacity: 1, offset: .55 },
+        { transform: `translate(${dx}px,${dy + 60}px) scale(.2)`, opacity: 0 }
+      ], { duration: rnd(1300, 1900), easing: 'cubic-bezier(.15,.7,.4,1)' });
+    }
+    playTone(rnd(180, 320), 'triangle', .3, .12);
+  }
+
+  function finale() {
+    const ask = document.createElement('div');
+    ask.id = 'ask';
+    document.body.appendChild(ask);
+    let timers = [];
+    const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+    const boom = () => firework(rnd(60, innerWidth - 60), rnd(90, innerHeight * .75));
+    const volley = n => { for (let i = 0; i < n; i++) later(i * 420, boom); };
+    // শব্দ ধরে ধরে ভাগ, যাতে বাংলা যুক্তাক্ষর না ভাঙে
+    function write(lines) {
+      let k = 0;
+      ask.innerHTML = '<div>' + lines.map((l, i) => `<span class="line ${i ? '' : 'big'}">` +
+        l.split(' ').map(w => `<span class="word" style="animation-delay:${(k++ * .28).toFixed(2)}s">${w}</span>`).join(' ') + '</span>').join('') + '</div>';
+      return k * .28 + .5;
+    }
+    function button(text, cls, delay, fn) {
+      const b = document.createElement('button');
+      b.className = 'btn-pink ' + cls;
+      b.style.animationDelay = delay + 's';
+      b.textContent = text;
+      b.onclick = fn;
+      ask.appendChild(b);
+    }
+    function yes() {
+      timers.forEach(clearTimeout);
+      timers = [];
+      const wait = write(['আমি জানতাম! 💞', 'তুমি আমার আজ,', 'তুমি আমার আগামী।', 'অনেক ভালোবাসি, ময়না ❤️', '— তোমার আল-আমিন']);
+      button('বন্ধ করো', 'secondary', wait, () => { timers.forEach(clearTimeout); ask.remove(); });
+      soundWish();
+      volley(12);
+    }
+    const wait = write(['ময়না,', 'সামনের বছরগুলোতেও', 'আমার সাথে থাকবে? 🥹']);
+    button('হ্যাঁ ❤️', '', wait, yes);
+    button('অবশ্যই হ্যাঁ 🥰', 'secondary', wait + .2, yes);
+    volley(3);
+  }
+
+  // ১) HTML-এর ফাঁকা জায়গা মুছে দেওয়া, যেন টাইপের দাগ লেখার সাথেই থাকে
+  document.querySelectorAll('#letter-notepad, #msg-typewriter-area, .txt-editor-box').forEach(el =>
+    [...el.childNodes].forEach(n => { if (n.nodeType === 3 && !n.textContent.trim()) n.remove(); }));
+
+  // ২) সব ফোনে একই মাপ: ৪৩০ চওড়া পেজ, ফোন নিজে মানিয়ে নেবে
+  const vp = q('meta[name="viewport"]');
+  if (Math.min(screen.width, screen.height) < 600) vp.setAttribute('content', 'width=430, viewport-fit=cover');
+  // ফোনে "Desktop site" চালু থাকলেও যেন ছোট না দেখায়
+  const size = document.createElement('style');
+  document.head.appendChild(size);
+  function fit() {
+    const k = matchMedia('(pointer: coarse)').matches && innerWidth > 600 ? Math.min(innerWidth / 500, 2.2) : 1;
+    size.textContent = k === 1 ? '' : `
+    #desktop-space,.os-menubar,#ask>*,.modal-win{zoom:${k}}
+    #desktop-space{min-height:calc(100vh / ${k})}
+    .win-body{max-height:calc(88vh / ${k} - 56px)}`;
+  }
+  fit();
+  addEventListener('resize', fit);
 })();
