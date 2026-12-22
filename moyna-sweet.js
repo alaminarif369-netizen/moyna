@@ -47,6 +47,8 @@
   const restart = window.restartSurprise;
   window.restartSurprise = () => { resetCount(); restart(); };
 
+  const letter = fullLetterBangla.replace(/আমাদের মাঝে দূরত্ব[^\n]*/, 'আমাদের মাঝে দূরত্ব আছে, কিন্তু আমি তোমার মনের আবেগটা বুঝি, ময়না। তুমি যেমন তাড়াতাড়ি আমার কাছে আসতে চাও, আমিও তোমাকে তাড়াতাড়ি নিয়ে আসতে চাই। কথা দিলাম, খুব শীঘ্রই তোমাকে আমার কাছে নিয়ে আসব। ততদিন হাসিখুশি থেকো আর নিজের যত্ন নিও। 🤝❤️');
+
   // টাইপিং: ইমোজি ভাঙবে না, চিঠি নিজে নিজে স্ক্রল হবে
   function typeInto(el, text, speed, cursor, done) {
     const chars = Array.from(text);
@@ -54,7 +56,6 @@
     (function step() {
       el.textContent += chars[i++];
       const pad = $('letter-notepad');
-      if (pad.contains(el)) pad.scrollTop = pad.scrollHeight;
       if (i < chars.length) {
         const t = setTimeout(step, speed);
         if (pad.contains(el)) letterTypeTimer = t;
@@ -62,7 +63,7 @@
     })();
   }
   window.startTypewriterLetter = () => {
-    if (!isLetterTyped) typeInto($('letter-typewriter-text'), fullLetterBangla, 35, $('letter-cursor'), () => isLetterTyped = true);
+    if (!isLetterTyped) follow(); typeInto($('letter-typewriter-text'), letter, 55, $('letter-cursor'), () => isLetterTyped = true);
   };
   window.startTypewriterMsg = () => {
     if (isMsgTyped) return;
@@ -188,7 +189,7 @@
     steer(f, goal.x, goal.y, t, dt);
     // ছেলেটা তার চারপাশে পাক খেতে খেতে ছোটে
     steer(m, f.x + (caught ? 0 : Math.cos(t * 2.6) * 25), f.y + (caught ? 0 : Math.sin(t * 2.6) * 25), t, dt);
-    if (now - dust > 90) {
+    if (now - dust > 150) {
       dust = now;
       puff(f, '•', '#ff8fb3', 11, 900);
       puff(m, '•', '#a78bfa', 11, 900);
@@ -452,4 +453,34 @@
   // নতুন পেজ সবসময় উপর থেকে শুরু হবে
   const move = window.switchWindow;
   window.switchWindow = n => { move(n); scrollTo(0, 0); };
+
+  // চিঠি ধীরে, মসৃণভাবে উপরে উঠবে; আঙুল দিলে থেমে যাবে
+  function follow() {
+    const pad = $('letter-notepad');
+    let pos = pad.scrollTop, hold = 0, last = performance.now();
+    ['pointerdown', 'touchmove', 'wheel'].forEach(t => pad.addEventListener(t, () => hold = performance.now() + 4000, { passive: true }));
+    requestAnimationFrame(function glide(now) {
+      const dt = Math.min(50, now - last);
+      last = now;
+      const gap = pad.scrollHeight - pad.clientHeight - pos;
+      if (now < hold) pos = pad.scrollTop;
+      else if (gap > .5) { pos += Math.min(gap, dt * (.012 + gap * .0012)); pad.scrollTop = pos; }
+      if (!isLetterTyped || gap > .5) requestAnimationFrame(glide);
+    });
+  }
+  window.skipTypewriterLetter = () => {
+    clearTimeout(letterTypeTimer);
+    $('letter-typewriter-text').textContent = letter;
+    $('letter-cursor').style.display = 'none';
+    isLetterTyped = true;
+    soundClick();
+  };
+
+  // ল্যাগ কমানো
+  const light = document.createElement('style');
+  light.textContent = `
+  body{animation:none}
+  .retro-window,.os-menubar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:rgba(255,255,255,.95)}
+  .retro-notepad{scroll-behavior:auto;padding-bottom:40px}`;
+  document.head.appendChild(light);
 })();
