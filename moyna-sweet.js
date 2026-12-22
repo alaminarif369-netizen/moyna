@@ -437,6 +437,7 @@
   #letter-cursor,#msg-cursor{width:0;height:0;margin:0;animation:none;overflow:hidden}
   #letter-typewriter-text:has(+ #letter-cursor:not([style*="none"]))::after,
   #msg-typed-content:has(+ #msg-cursor:not([style*="none"]))::after{content:'';display:inline-block;width:2px;height:1.1em;margin-left:2px;vertical-align:-.18em;background:#e11d5a;animation:cursorBlink .8s infinite}`;
+  if (Math.min(screen.width, screen.height) < 600) size.textContent += '.os-menubar{zoom:.72}';
   document.head.appendChild(size);
 
   function fit() {
@@ -444,10 +445,12 @@
     if (!win) return;
     const old = win.style.zoom;
     win.style.zoom = 1;
-    const byWidth = innerWidth * .9 / 480;
+    // ফোনে "Desktop site"-এর মতো: কার্ড স্ক্রিনের প্রায় ৬৬% চওড়া
+    const phone = Math.min(screen.width, screen.height) < 600;
+    const byWidth = phone ? innerWidth * .66 / 480 : Math.min(1, innerWidth * .9 / 480);
     const byHeight = (innerHeight - 76) / win.offsetHeight;
     // খুব ছোট হলে পড়া যাবে না, তাই একটা সীমা রাখা
-    const k = Math.min(byWidth, Math.max(byHeight, byWidth * .72), 1.6);
+    const k = Math.min(byWidth, Math.max(byHeight, byWidth * .8));
     const next = (Math.floor(k * 50) / 50).toString();
     win.style.zoom = next;
     if (old !== next) document.querySelectorAll('.modal-win').forEach(m => m.style.zoom = Math.min(1, byWidth * 1.15));
