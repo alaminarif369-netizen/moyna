@@ -445,9 +445,9 @@
     if (!win) return;
     const old = win.style.zoom;
     win.style.zoom = 1;
-    // ফোনে "Desktop site"-এর মতো: কার্ড স্ক্রিনের প্রায় ৬৬% চওড়া
+    // ফোনে "Desktop site"-এর মতো: কার্ড স্ক্রিনের প্রায় ৮১% চওড়া
     const phone = Math.min(screen.width, screen.height) < 600;
-    const byWidth = phone ? innerWidth * .66 / 480 : Math.min(1, innerWidth * .9 / 480);
+    const byWidth = phone ? innerWidth * .81 / 480 : Math.min(1, innerWidth * .9 / 480);
     const byHeight = (innerHeight - 76) / win.offsetHeight;
     // খুব ছোট হলে পড়া যাবে না, তাই একটা সীমা রাখা
     const k = Math.min(byWidth, Math.max(byHeight, byWidth * .8));
