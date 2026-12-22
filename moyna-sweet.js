@@ -426,38 +426,30 @@
   document.querySelectorAll('#letter-notepad, #msg-typewriter-area, .txt-editor-box').forEach(el =>
     [...el.childNodes].forEach(n => { if (n.nodeType === 3 && !n.textContent.trim()) n.remove(); }));
 
-  // ২) ডেস্কটপের মতো কার্ড, ছোট হয়ে স্ক্রিনের মাঝখানে
+  // ২) সাধারণ রেসপন্সিভ মাপ: ছোট-বড় সব স্ক্রিনে
   const size = document.createElement('style');
   size.textContent = `
-  #desktop-space{min-height:100vh;min-height:100dvh;padding:56px 0 12px}
-  .retro-window.active{width:480px;max-width:none;flex-shrink:0}
-  .retro-window .win-body{max-height:none;overflow:visible;padding:22px}
-  .retro-notepad{max-height:360px}
-  /* টাইপের দাগ এখন শেষ অক্ষরের গায়ে লেগে থাকবে */
+  #desktop-space{min-height:100vh;min-height:100dvh;padding:60px 14px 20px}
+  .retro-window.active{width:100%;max-width:460px}
+  .retro-window .win-body{max-height:none;overflow:visible}
+  .retro-notepad{max-height:55vh}
+  @media(max-width:370px){
+    #desktop-space{padding-left:8px;padding-right:8px}
+    .os-menubar{padding:0 8px}
+    .os-logo-badge{font-size:1.05rem}
+    .os-controls{gap:5px}
+    .os-btn{padding:4px 7px;font-size:.68rem}
+    .retro-window .win-body{padding:16px 10px 20px}
+    .btn-pink{padding:11px 18px;font-size:.9rem}
+    .gallery-grid{gap:9px}
+  }
+  /* টাইপের দাগ শেষ অক্ষরের গায়ে লেগে থাকবে */
   #letter-cursor,#msg-cursor{width:0;height:0;margin:0;animation:none;overflow:hidden}
   #letter-typewriter-text:has(+ #letter-cursor:not([style*="none"]))::after,
   #msg-typed-content:has(+ #msg-cursor:not([style*="none"]))::after{content:'';display:inline-block;width:2px;height:1.1em;margin-left:2px;vertical-align:-.18em;background:#e11d5a;animation:cursorBlink .8s infinite}`;
-  if (Math.min(screen.width, screen.height) < 600) size.textContent += '.os-menubar{zoom:.72}';
   document.head.appendChild(size);
 
-  function fit() {
-    const win = q('.retro-window.active');
-    if (!win) return;
-    const old = win.style.zoom;
-    win.style.zoom = 1;
-    // ফোনে "Desktop site"-এর মতো: কার্ড স্ক্রিনের প্রায় ৮১% চওড়া
-    const phone = Math.min(screen.width, screen.height) < 600;
-    const byWidth = phone ? innerWidth * .81 / 480 : Math.min(1, innerWidth * .9 / 480);
-    const byHeight = (innerHeight - 76) / win.offsetHeight;
-    // খুব ছোট হলে পড়া যাবে না, তাই একটা সীমা রাখা
-    const k = Math.min(byWidth, Math.max(byHeight, byWidth * .8));
-    const next = (Math.floor(k * 50) / 50).toString();
-    win.style.zoom = next;
-    if (old !== next) document.querySelectorAll('.modal-win').forEach(m => m.style.zoom = Math.min(1, byWidth * 1.15));
-  }
-  fit();
-  setInterval(fit, 250);
-  addEventListener('resize', fit);
+  // নতুন পেজ সবসময় উপর থেকে শুরু হবে
   const move = window.switchWindow;
-  window.switchWindow = n => { move(n); fit(); };
+  window.switchWindow = n => { move(n); scrollTo(0, 0); };
 })();
